@@ -1,0 +1,294 @@
+--// SERVICES
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
+--// COPIAR
+local function copyText(msg)
+	if setclipboard then
+		setclipboard(msg)
+	end
+end
+
+--// SONS
+local sounds = {
+	open = "rbxassetid://138186576",
+	click = "rbxassetid://12221967",
+	copy = "rbxassetid://9118823104",
+	notify = "rbxassetid://1843520821"
+}
+
+local function playSound(id)
+	local s = Instance.new("Sound", game.SoundService)
+	s.SoundId = id
+	s.Volume = 1
+	s:Play()
+	game.Debris:AddItem(s,2)
+end
+
+--// BLUR
+local blur = Instance.new("BlurEffect", Lighting)
+blur.Size = 0
+
+--// GUI
+local gui = Instance.new("ScreenGui", game.CoreGui)
+
+--// HEADER
+local header = Instance.new("TextLabel", gui)
+header.Size = UDim2.new(0,500,0,30)
+header.Position = UDim2.new(0.5,-250,0.5,-180)
+header.BackgroundColor3 = Color3.fromRGB(30,30,30)
+header.Text = "[ SISTEMA MILITAR ]   STATUS: ONLINE"
+header.TextColor3 = Color3.fromRGB(255,255,255)
+header.TextScaled = true
+header.Visible = false
+Instance.new("UICorner", header)
+
+local function showHeader()
+	header.Visible = true
+	header.TextTransparency = 1
+
+	TweenService:Create(header, TweenInfo.new(0.3), {
+		TextTransparency = 0
+	}):Play()
+
+	task.delay(2,function()
+		TweenService:Create(header, TweenInfo.new(0.3), {
+			TextTransparency = 1
+		}):Play()
+		task.wait(0.3)
+		header.Visible = false
+	end)
+end
+
+--// NOTIFY
+local notify = Instance.new("TextLabel", gui)
+notify.Size = UDim2.new(0,240,0,50)
+notify.Position = UDim2.new(0.5,-120,0.2,0)
+notify.BackgroundColor3 = Color3.fromRGB(80,0,0)
+notify.TextColor3 = Color3.fromRGB(255,255,255)
+notify.Visible = false
+notify.TextScaled = true
+Instance.new("UICorner", notify)
+
+local function showNotify(text)
+	playSound(sounds.notify)
+	notify.Text = "✔ "..text
+	notify.Visible = true
+
+	task.delay(1.5,function()
+		notify.Visible = false
+	end)
+end
+
+--// HISTÓRICO
+local history = {}
+local historyFrame = Instance.new("Frame", gui)
+historyFrame.Size = UDim2.new(0,260,0,150)
+historyFrame.Position = UDim2.new(1,-260,1,-160)
+historyFrame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+historyFrame.Visible = false
+Instance.new("UICorner", historyFrame)
+Instance.new("UIListLayout", historyFrame)
+
+local function addHistory(text)
+	table.insert(history,1,"> "..text)
+	if #history > 6 then table.remove(history) end
+
+	for _,v in pairs(historyFrame:GetChildren()) do
+		if v:IsA("TextLabel") then v:Destroy() end
+	end
+
+	for _,msg in ipairs(history) do
+		local lbl = Instance.new("TextLabel", historyFrame)
+		lbl.Size = UDim2.new(1,0,0,20)
+		lbl.Text = msg
+		lbl.BackgroundTransparency = 1
+		lbl.TextColor3 = Color3.fromRGB(255,80,80)
+		lbl.Font = Enum.Font.Code
+		lbl.TextScaled = true
+	end
+
+	historyFrame.Visible = true
+	task.delay(1.5,function()
+		historyFrame.Visible = false
+	end)
+end
+
+--// BOTÃO ARRASTÁVEL
+local toggle = Instance.new("TextButton", gui)
+toggle.Size = UDim2.new(0,50,0,50)
+toggle.Position = UDim2.new(0,20,0.5,-25)
+toggle.Text = "🔑"
+toggle.BackgroundColor3 = Color3.fromRGB(80,0,0)
+toggle.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(1,0)
+
+local dragging = false
+local dragStart, startPos
+
+toggle.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = toggle.Position
+	end
+end)
+
+toggle.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		toggle.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+--// MENU
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0,0,0,0)
+main.Position = UDim2.new(0.5,-250,0.5,-150)
+main.BackgroundColor3 = Color3.fromRGB(15,15,15)
+main.Visible = false
+Instance.new("UICorner", main)
+
+local function openMenu()
+	playSound(sounds.open)
+	showHeader()
+	main.Visible = true
+	TweenService:Create(main, TweenInfo.new(0.3), {Size = UDim2.new(0,500,0,300)}):Play()
+	TweenService:Create(blur, TweenInfo.new(0.3), {Size = 15}):Play()
+end
+
+local function closeMenu()
+	main.Visible = false
+	TweenService:Create(blur, TweenInfo.new(0.3), {Size = 0}):Play()
+end
+
+local aberto = false
+toggle.MouseButton1Click:Connect(function()
+	aberto = not aberto
+	if aberto then
+		openMenu()
+		toggle.Text = "X"
+	else
+		closeMenu()
+		toggle.Text = "🔑"
+	end
+end)
+
+--// LAYOUT
+local side = Instance.new("Frame", main)
+side.Size = UDim2.new(0,150,1,0)
+side.BackgroundColor3 = Color3.fromRGB(40,40,40)
+Instance.new("UICorner", side)
+
+local content = Instance.new("Frame", main)
+content.Size = UDim2.new(1,-150,1,0)
+content.Position = UDim2.new(0,150,0,0)
+content.BackgroundColor3 = Color3.fromRGB(25,25,25)
+Instance.new("UICorner", content)
+
+local function clear()
+	for _,v in ipairs(content:GetChildren()) do v:Destroy() end
+end
+
+local function createBtn(text,y,msg)
+	local btn = Instance.new("TextButton", content)
+	btn.Size = UDim2.new(0.9,0,0,40)
+	btn.Position = UDim2.new(0.05,0,0,y)
+	btn.Text = text
+	btn.BackgroundColor3 = Color3.fromRGB(80,0,0)
+	btn.TextColor3 = Color3.new(1,1,1)
+	Instance.new("UICorner", btn)
+
+	btn.MouseButton1Click:Connect(function()
+		playSound(sounds.copy)
+		copyText(msg)
+		showNotify("COPIADO ✔️")
+		addHistory(msg)
+	end)
+end
+
+-- MENUS ORIGINAIS (NÃO ALTERADOS)
+local function BFE()
+	clear()
+	createBtn("Saudações Fantasma",20,"Saudações, senhores Fantasmas.")
+	createBtn("Saudações Fantasma 2",70,"Saudações, senhores Fantasma.")
+	createBtn("Doutrina",120,"Qualquer missão, em qualquer lugar, a qualquer hora, de qualquer maneira.")
+	createBtn("SUPERIOR DA BFE",170,"Dono: isacsouzasilva012\nComandante: Rsmdnic\nSubcomandante: NATANHMELLO4")
+end
+
+local function BPE()
+	clear()
+	createBtn("Saudações Policiais",20,"Saudações, senhores Policiais.")
+	createBtn("Saudações Policial",70,"Saudações, senhores Policial.")
+	createBtn("Doutrina",120,"Orientar o Responsável, Corrigir o Irresponsável, Prender o Incorrigível.")
+	createBtn("SUPERIOR DA BPE",170,"DONOS:\n-BlackFoxGamer2771.\n-Cezarffpp.\nCOMANDANTE\n-TeusVk7.\nSUBCOMANDANTE\n-BellingHam.")
+end
+
+local function RCM()
+	clear()
+	createBtn("Saudações Cavaleiro",20,"Saudações, senhores Cavaleiro.")
+	createBtn("Saudações Cavaleiros",70,"Saudações, senhores Cavaleiros.")
+	createBtn("Doutrina",120,"Haverá sempre uma Cavalaria!")
+	createBtn("SUPERIOR DA RCM",170,"Comandante: Arthur1robodiamante.\nSubcomandante: 1uilherme.")
+end
+
+local function CIE()
+	clear()
+	createBtn("Saudações Agentes",20,"Saudações, senhores Agentes.")
+	createBtn("Saudações Agente",70,"Saudações, senhores Agente.")
+	createBtn("Doutrina",120,"Saber para Prever e Inteligência para Vitória.")
+	createBtn("SUPERIOR DA CIE",170,"Dono: GD00712\nSubcomandante: eriquerr\nComandante: TenenteCanx")
+end
+
+-- 💀 BAC
+local function BAC()
+	clear()
+	createBtn("Saudações, senhores Comandos",20,"Saudações, senhores Comandos.")
+	createBtn("Saudações, senhores Comando",70,"Saudações, senhores Comando.")
+	createBtn("Doutrina",120,"O máximo de confusão, morte e destruição na retaguarda do inimigo.")
+	createBtn("Superiores da BAC",170,"Comandante: Mimicas983\nSubcomandante: N1johnnyalenda.")
+end
+
+-- 🌵 CAATINGA
+local function CAAT()
+	clear()
+	createBtn("Saudações, senhores Caatingas",20,"Saudações, senhores Caatingas.")
+	createBtn("Saudações, senhores Caatinga",70,"Saudações, senhores Caatinga.")
+	createBtn("Doutrina",120,"O pai cria, a mãe educa e a Caatinga elimina.")
+	createBtn("SUPERIORES DA BI-CAAT",170,"Dono: Thorfinn\nComandante: cmoraes07\nSubcomandante: Collapzed.")
+end
+
+-- BOTÕES LATERAIS
+local function sideBtn(nome,y,func)
+	local b = Instance.new("TextButton", side)
+	b.Size = UDim2.new(1,0,0,50)
+	b.Position = UDim2.new(0,0,0,y)
+	b.Text = nome
+	b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+	b.TextColor3 = Color3.new(1,1,1)
+	Instance.new("UICorner", b)
+
+	b.MouseButton1Click:Connect(function()
+		playSound(sounds.click)
+		func()
+	end)
+end
+
+sideBtn("🔪 BFE",0,BFE)
+sideBtn("🚔 BPE",50,BPE)
+sideBtn("🐎 RCM",100,RCM)
+sideBtn("🪄 CIE",150,CIE)
+sideBtn("💀 BAC",200,BAC)
+sideBtn("🌵 CAAT",250,CAAT)
